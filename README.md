@@ -114,10 +114,10 @@ where \(V_B\) is the base speed, and \(V_L\) and \(V_R\) are the left and right 
 |---|---:|---|
 | Base speed | 190 | Used as the normal motor-speed reference |
 | \(K_p\) | 75 | Active |
-| \(K_i\) | Written as 0.001 | **Stored as 0**, because it is declared as an `int` |
+| \(K_i\) | 0.0 | Integral action is disabled initially; tune only if required |
 | \(K_d\) | 30 | Active |
-| Sensor threshold | 800 | Used by the current analogue-reading code; not suitable for QTR-8RC timing readings |
-| Sharp-turn limit | 4 | Condition is not reachable with the current calculated error range |
+| RC timing threshold | 1000 µs | Starting threshold; calibrate on the actual track |
+| Loop period | 10 ms nominal | 100 Hz target control-loop period |
 
 These are values found in the reviewed sketch, not validated or recommended tuning values.
 
@@ -136,7 +136,7 @@ where:
 - \(i\) is the sensor index, from 0 to 7.
 - \(S_i\) is the reading included in the weighted sum.
 
-The current sketch includes a sensor reading only when it is greater than the threshold of 800. It then calculates the position using integer arithmetic.
+The current sketch in `src/line_follower.ino` uses an RC discharge-time threshold (`LINE_THRESHOLD_US`, initially 1000 microseconds) and computes a weighted position using floating-point arithmetic. This threshold is a starting value and must be calibrated on the actual line and background.
 
 The code sets the reference position using:
 
@@ -154,7 +154,7 @@ This describes the current source code. It should not be treated as a verified Q
 
 ## 7. Current Pin Assignments in the Reviewed Sketch
 
-The source code currently defines these connections:
+The current sketch defines these connections:
 
 | Arduino Nano pin | Function in source |
 |---|---|
@@ -164,7 +164,7 @@ The source code currently defines these connections:
 | D7 | Motor A direction input 2 |
 | D10 | Motor B direction input 1 |
 | D11 | Motor B direction input 2 |
-| A0–A7 | Sensor inputs declared in the sketch |
+| D2, D3, D4, D8, D12, D13, A0, A1 | QTR-8RC sensor channels (digital RC timing) |\n| A2 | TB6612FNG STBY (must be connected to enable the driver) |
 
 > **QTR-8RC wiring warning:** The A0–A7 mapping above reflects the code as written; it is not a valid confirmed QTR-8RC wiring configuration. A QTR-8RC array requires digital I/O timing measurements. On the classic Arduino Nano, A6 and A7 are analogue-input-only and cannot be used as digital timing pins. Reassign the eight sensor channels to suitable digital-capable pins and update the sketch before wiring or operating the robot.
 
@@ -172,7 +172,7 @@ Check the exact Arduino Nano board variant and the TB6612FNG module's pin labels
 
 ## 8. Code Review and Known Limitations
 
-The following issues were identified in the Arduino sketch reviewed for this README:
+The earlier sketch had several issues. The implementation in `src/line_follower.ino` addresses the sensor interface, integer PID gain, centre-position calculation and signed motor commands. The following commissioning checks still apply:
 
 | Issue | What the current code does | Required correction |
 |---|---|---|
@@ -196,7 +196,7 @@ These are code-review findings, not claims that the robot has been physically te
 - **Sensor hardware:** QTR-8RC reflectance sensor array
 - **Motor driver:** TB6612FNG
 
-The reviewed sketch contains these functions:
+The current sketch contains these functions:
 
 | Function | Purpose in the current source |
 |---|---|
@@ -206,7 +206,7 @@ The reviewed sketch contains these functions:
 | `moveMotors()` | Sends PWM and direction signals to the motor driver |
 | `sharpTurn()` | Attempts a stronger turning response for large errors |
 
-**Source file:** An Arduino `.ino` source file was not present in the repository root when this README was reviewed. Add the corrected sketch to the repository (for example, `src/line_follower.ino`) and link it here once committed.
+**Source code:** [Open `src/line_follower.ino`](src/line_follower.ino).
 
 ## 10. Installation and Setup
 
@@ -216,7 +216,7 @@ The reviewed sketch contains these functions:
    git clone https://github.com/gmdulran/line-follower-robot-NANO-.git
    ```
 
-2. Open the corrected Arduino sketch in Arduino IDE 2.3.4.
+2. Open `src/line_follower.ino` in Arduino IDE 2.3.4.
 3. Select the correct Arduino Nano board and processor option for the board in use.
 4. Confirm the QTR-8RC sensor wiring uses suitable digital-capable pins and an RC timing-based reading method.
 5. Verify the TB6612FNG motor connections and motor supply.
@@ -224,7 +224,7 @@ The reviewed sketch contains these functions:
 7. Calibrate the sensors on the actual track surface.
 8. Test motor direction and turning behaviour with the wheels safely raised before running the robot on the track.
 
-The repository does not currently contain the Arduino source file, so the clone command alone does not provide a sketch to upload.
+The source sketch is included in the `src/` directory. Before uploading, confirm the board selection, pin wiring, sensor order and motor directions.
 
 ## 11. Calibration and PID Tuning
 
@@ -239,7 +239,7 @@ After correcting the sensor interface and motor-control logic:
 - Adjust base speed after obtaining stable tracking at a lower speed.
 - Test sharp turns and line-loss behaviour separately.
 
-Do not reuse the current threshold value of 800 as an RC timing threshold. The calibration procedure and threshold interpretation must match the sensor-reading method.
+The initial `LINE_THRESHOLD_US` value of 1000 microseconds is only a starting point. Adjust it after observing sensor readings over the actual line and background; the correct threshold depends on the surface, sensor height and ambient conditions.
 
 ## 12. Project Team
 
@@ -266,3 +266,4 @@ We acknowledge the contributions of all team members involved in the design, dev
 
 **Team 56 – Shadow Monarch**  
 *University of Peradeniya*
+\n\n## Source Code\n\nThe QTR-8RC RC-timing PID implementation is available in [`src/line_follower.ino`](src/line_follower.ino).\n
