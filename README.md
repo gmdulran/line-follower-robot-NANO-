@@ -185,7 +185,18 @@ The source reads all eight channels using `analogRead()`. On a classic ATmega328
 
 **Sensor-interface clarification:** A QTR-8RC is normally operated by charging each sensor's RC circuit and measuring its discharge time using digital I/O. The committed original sketch instead samples A0–A7 with `analogRead()`. Since the team reports that this exact sketch worked on its robot, the code is preserved as the tested project implementation. The precise sensor board variant, wiring, and any interface details should be checked before changing this working arrangement. This README does not claim that the sketch implements standard QTR-8RC timing.
 
-## 8. Source Code
+## 8. Wiring Diagrams
+
+The wiring diagrams below use the pin assignments in the preserved Arduino sketch. They are the repository's reference diagrams; the sketch itself has not been modified.
+
+- [Figure 2 – Arduino Nano to TB6612FNG motor-driver wiring](docs/figures/figure-2-motor-driver-wiring.svg)
+- [Figure 4 – Complete Arduino Nano line-follower wiring](docs/figures/figure-4-system-wiring.svg)
+
+The motor-driver signal mapping is D5 → PWMA, D6 → AIN1, D7 → AIN2, D9 → PWMB, D10 → BIN1 and D11 → BIN2. The QTR-8RC channels are assigned to A0–A7 in order.
+
+**Important hardware requirements:** TB6612FNG STBY must be held HIGH for normal operation; the sketch does not configure this pin. Connect the driver logic supply (VCC) to the appropriate regulated logic rail, connect VM to a motor supply suitable for the fitted motors, and use a common ground. Confirm the actual battery/regulator arrangement and motor polarity before powering the robot. The QTR-8RC outputs are shown on A0–A7 to match the sketch, although standard QTR-8RC operation normally uses RC discharge-time measurement rather than analogRead().
+
+## 9. Source Code
 
 The original team sketch is available here:
 
@@ -201,7 +212,7 @@ The sketch includes:
 | `moveMotors()` | Sends PWM and direction signals to the motor driver |
 | `sharpTurn()` | Contains the special turning response for large errors |
 
-## 9. Code Behaviour and Review Notes
+## 10. Code Behaviour and Review Notes
 
 The original source is preserved because the team reports that it operated successfully on the robot. The following points describe the code as written and are useful when maintaining or extending it:
 
@@ -213,7 +224,7 @@ The original source is preserved because the team reports that it operated succe
 
 These observations are code-level analysis; they do not invalidate the team's report that the robot worked on its tested track. They identify areas to investigate if the project is modified or if the robot behaves differently under new conditions.
 
-## 10. Software and Development
+## 11. Software and Development
 
 - **Development environment:** Arduino IDE
 - **Microcontroller:** Arduino Nano
@@ -221,7 +232,7 @@ These observations are code-level analysis; they do not invalidate the team's re
 - **Sensor hardware identified by the team:** QTR-8RC
 - **Motor driver:** TB6612FNG
 
-## 11. Installation and Setup
+## 12. Installation and Setup
 
 1. Clone the repository:
 
@@ -238,7 +249,7 @@ These observations are code-level analysis; they do not invalidate the team's re
 
 Do not change the sensor-reading method, sensor pin mapping, motor direction wiring or PID constants unless the modified configuration is tested on the physical robot.
 
-## 12. Calibration and PID Tuning
+## 13. Calibration and PID Tuning
 
 For repeatable operation:
 
@@ -250,7 +261,7 @@ For repeatable operation:
 - Test at a low speed before increasing the base speed.
 - Re-test after any change to wiring, sensor mounting, motor driver or track surface.
 
-## 13. Project Team
+## 14. Project Team
 
 **Team 56 – Shadow Monarch**  
 University of Peradeniya
@@ -265,7 +276,7 @@ University of Peradeniya
 - THANUSH V.
 - UDANTHA K.P.A.
 
-## 14. Acknowledgements
+## 15. Acknowledgements
 
 This project was developed as part of an engineering project at the University of Peradeniya.
 
