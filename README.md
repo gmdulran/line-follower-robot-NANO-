@@ -1,152 +1,263 @@
 # PID Line-Following Robot
 
-### Team 56 – Shadow Monarch | University of Peradeniya
+### Team 56 – Shadow Monarch
+**University of Peradeniya**
 
-A PID-based autonomous line-following robot developed using an **Arduino Nano**, **QTR-8RC Reflectance Sensor Array**, and **TB6612FNG Motor Driver**.
+An autonomous PID-based line-following robot developed using an Arduino Nano, QTR sensor array and TB6612FNG dual motor driver.
 
-The robot detects a track using infrared reflectance sensors and continuously adjusts its motor speeds using a Proportional–Integral–Derivative (PID) control algorithm to follow the line accurately and smoothly.
+The robot uses an eight-channel sensing arrangement and a PID control algorithm to estimate line position, calculate tracking error and adjust motor speeds for autonomous navigation.
 
 ---
 
 ## 1. Project Overview
 
-A line-following robot is an autonomous mobile robot designed to navigate a predefined path by detecting a contrasting line on a surface.
+A line-following robot is an autonomous mobile robot designed to follow a predefined path using sensors that detect the contrast between a line and its surrounding surface.
 
-This project implements a PID-based control system to minimize tracking error and improve the robot's ability to follow a line, particularly through curves and changes in direction.
+This project implements a PID-based control system to continuously correct the robot's movement according to the detected line position.
 
-**Main objectives:**
-- Develop an autonomous line-following robot.
-- Implement PID control for accurate line tracking.
-- Interface an Arduino Nano with a QTR-8RC sensor array.
-- Control DC motors using a TB6612FNG motor driver.
-- Improve stability and responsiveness through PID tuning.
+### Project Objectives
+
+- Design and develop an autonomous line-following robot.
+- Implement PID control for line tracking.
+- Interface an eight-channel sensor array with an Arduino Nano.
+- Control two DC motors using the TB6612FNG motor driver.
+- Implement special turning behaviour for sharp curves.
+- Improve tracking stability through PID parameter tuning.
 
 ## 2. Robot Showcase
 
-<!-- Add robot photographs to the media folder -->
+![PID Line Following Robot](media/robot.jpg)
 
-![Line Following Robot](media/robot.jpg)
+*Figure 1: Team 56 PID Line-Following Robot.*
 
-*Figure 1: Completed PID Line-Following Robot.*
-
-Additional photographs and demonstration videos can be added here.
+Additional photographs can be added to the `media/` directory.
 
 ## 3. Hardware Components
 
-| Component | Description |
+| Component | Function |
 |---|---|
-| Arduino Nano | Main microcontroller |
-| QTR-8RC Sensor Array | Infrared reflectance sensing |
-| TB6612FNG | Dual DC motor driver |
-| DC Motors | Robot locomotion |
+| Arduino Nano | Main processing and control unit |
+| QTR-8RC Sensor Array | Line detection |
+| TB6612FNG Motor Driver | Dual motor control |
+| DC Motors | Robot movement |
 | Robot Chassis | Mechanical structure |
 | Battery | Power supply |
 
 ## 4. System Architecture
 
-The robot operates through a continuous sensing, processing and motor-control cycle.
+The robot follows a continuous sensing and control process.
 
-1. **Line Detection:** The QTR-8RC sensor array detects the reflectance difference between the line and the surrounding surface.
-2. **Position Estimation:** The sensor readings are processed to estimate the position of the line relative to the robot.
-3. **Error Calculation:** The difference between the desired line position and the measured position is calculated.
-4. **PID Processing:** The PID controller calculates the correction required to minimize the tracking error.
-5. **Motor Control:** The TB6612FNG motor driver adjusts the motor speeds to steer the robot towards the line.
+1. **Sensor Acquisition:** The sensor array provides readings corresponding to the surface beneath the robot.
+2. **Position Estimation:** Sensor readings are processed using a weighted-average calculation.
+3. **Error Calculation:** The estimated line position is compared with the desired centre position.
+4. **PID Processing:** The controller calculates a correction using proportional, integral and derivative terms.
+5. **Motor Control:** The correction is used to adjust the left and right motor commands.
+6. **Sharp-Turn Detection:** A separate turning routine is activated when the absolute tracking error exceeds a predefined limit.
 
 ## 5. PID Control Algorithm
 
-The robot uses a Proportional–Integral–Derivative (PID) controller to calculate the motor speed correction.
+The robot uses a Proportional–Integral–Derivative (PID) controller to minimize line-tracking error.
 
-The control equation is:
+The general PID equation is:
 
 \[
-u(t)=K_p e(t)+K_i\int e(t)\,dt+K_d\frac{de(t)}{dt}
+u(t)=K_p e(t)+K_i\int e(t)\,dt+
+K_d\frac{de(t)}{dt}
 \]
 
 Where:
 
-- \(e(t)\) = Line tracking error
+- \(e(t)\) = Tracking error
 - \(K_p\) = Proportional gain
 - \(K_i\) = Integral gain
 - \(K_d\) = Derivative gain
-- \(u(t)\) = PID control output
+- \(u(t)\) = Control correction
 
-**PID components:**
+### PID Implementation
 
-- **Proportional (P):** Responds to the current tracking error.
-- **Integral (I):** Accounts for accumulated tracking error.
-- **Derivative (D):** Responds to the rate of change of error.
+The controller calculates the three terms:
 
-The resulting PID output is used to adjust the left and right motor speeds, allowing the robot to correct its direction continuously.
+**Proportional term**
 
-## 6. Software and Development
+Responds to the current tracking error.
+
+**Integral term**
+
+Accumulates previous tracking errors.
+
+**Derivative term**
+
+Responds to the change in tracking error.
+
+The calculated correction is applied to the motor speeds:
+
+\[
+V_L=V_B-u
+\]
+
+\[
+V_R=V_B+u
+\]
+
+Where:
+
+- \(V_L\) = Left motor command
+- \(V_R\) = Right motor command
+- \(V_B\) = Base motor speed
+- \(u\) = PID correction
+
+The motor commands are constrained to the range of 0–255 during normal tracking.
+
+### PID Parameters
+
+The following values are defined in the current Arduino implementation.
+
+| Parameter | Value |
+|---|---:|
+| Base Speed | 190 |
+| \(K_p\) | 75 |
+| \(K_i\) | 0.001 |
+| \(K_d\) | 30 |
+| Sensor Threshold | 800 |
+| Sharp-Turn Error Limit | 4 |
+
+These parameters can be adjusted experimentally to improve tracking performance.
+
+## 6. Sensor Position Calculation
+
+The program processes eight sensor readings and calculates a weighted-average position.
+
+The general calculation is:
+
+\[
+P=\frac{\sum_{i=0}^{7}iS_i}
+{\sum_{i=0}^{7}S_i}
+\]
+
+Where:
+
+- \(P\) = Estimated line position
+- \(i\) = Sensor index
+- \(S_i\) = Sensor reading used in the weighted calculation
+
+The desired centre position is:
+
+\[
+P_{\text{centre}}=\frac{8-1}{2}=3.5
+\]
+
+Therefore, the tracking error is:
+
+\[
+e=P-3.5
+\]
+
+A positive or negative error indicates that the detected position is displaced from the centre.
+
+The implementation uses a threshold of 800 to determine which sensor readings contribute to the weighted calculation.
+
+## 7. Sharp-Turn Detection
+
+In addition to normal PID tracking, the program includes a separate sharp-turn routine.
+
+The condition is:
+
+\[
+|e|>4
+\]
+
+When this condition is satisfied, the program enters the `sharpTurn()` function.
+
+The function generates different motor commands depending on the direction of the tracking error.
+
+This is intended to provide a stronger turning response when the robot moves significantly away from the centre of the track.
+
+## 8. Software and Development
 
 **Development environment:**
-- Arduino IDE
+
+- Arduino IDE 2.3.4
 - Arduino Nano
-- Embedded C/C++ (Arduino framework)
+- Arduino C/C++
 
 **Main software functions:**
-- Sensor data acquisition
-- Line position calculation
-- PID error calculation
-- Motor speed control
-- Continuous autonomous navigation
 
-## 7. Installation and Setup
+| Function | Purpose |
+|---|---|
+| `setup()` | Initializes motor pins and serial communication |
+| `loop()` | Main sensing and control cycle |
+| `readSensors()` | Reads sensor inputs and calculates position |
+| `moveMotors()` | Sends motor commands |
+| `sharpTurn()` | Handles sharp-turn conditions |
 
-1. Clone this repository:
+## 9. Pin Configuration
+
+The following pin assignments are defined in the Arduino program.
+
+| Arduino Pin | Function |
+|---|---|
+| D5 | Motor A PWM |
+| D9 | Motor B PWM |
+| D6 | Motor A direction 1 |
+| D7 | Motor A direction 2 |
+| D10 | Motor B direction 1 |
+| D11 | Motor B direction 2 |
+| A0–A7 | Sensor input channels |
+
+## 10. Installation and Setup
+
+1. Clone the repository:
 
    ```bash
    git clone https://github.com/gmdulran/line-follower-robot-NANO-.git
    ```
 
-2. Open the Arduino project in the Arduino IDE.
+2. Open the Arduino source file using Arduino IDE 2.3.4.
 
-3. Connect the Arduino Nano to your computer.
+3. Connect the Arduino Nano to the computer.
 
-4. Select the appropriate board and COM port.
+4. Select the appropriate board and communication port.
 
-5. Install any required libraries.
+5. Verify the sensor and motor-driver connections.
 
-6. Upload the program to the Arduino Nano.
+6. Compile and upload the program.
 
-7. Place the robot on the line-following track and test its operation.
+7. Place the robot on the track and test its operation.
 
-## 8. PID Tuning
+## 11. PID Tuning and Calibration
 
-The PID gains determine the response and stability of the robot.
+PID tuning is important for achieving stable and accurate line following.
 
-The controller can be tuned by adjusting:
+- Adjust \(K_p\) to control the response to tracking error.
+- Adjust \(K_i\) to reduce accumulated tracking error.
+- Adjust \(K_d\) to improve damping and reduce oscillations.
+- Adjust the base speed to balance operating speed and tracking stability.
+- Calibrate the sensor threshold according to the track surface.
 
-- \(K_p\): Controls the response to tracking error.
-- \(K_i\): Reduces persistent tracking error.
-- \(K_d\): Helps reduce oscillations and improve response.
-
-The gains should be experimentally adjusted to achieve stable and accurate line following.
-
-## 9. Project Team
+## 12. Project Team
 
 **Team 56 – Shadow Monarch**
 
 University of Peradeniya
 
-*Team members:*
-– SASANKA H.B.D. 
-– SENARATNE S.H. 
-– SENEVIRATHNE H.A.K.  
-– SILVA D.G.N.S. 
-– SRIHARAN K. 
-– THANUSH V. 
-– UDANTHA K.P.A.
+### Team Members
 
-## 10. Acknowledgements
+- SASANKA H.B.D. 
+- SENARATNE S.H. 
+- SENEVIRATHNE H.A.K.  
+- SILVA D.G.N.S. 
+- SRIHARAN K. 
+- THANUSH V. 
+- UDANTHA K.P.A. 
+
+## 13. Acknowledgements
 
 This project was developed as part of an engineering project at the University of Peradeniya.
 
-Special appreciation to everyone who contributed to the design, development, implementation and testing of the robot.
+We acknowledge the contributions of all team members involved in the design, development, programming, implementation and testing of the robot.
 
 ---
 
-**Developed by Team 56 – Shadow Monarch**
+**Team 56 – Shadow Monarch**
 
 *University of Peradeniya*
