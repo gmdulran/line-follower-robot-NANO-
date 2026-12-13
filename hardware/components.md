@@ -60,3 +60,32 @@ The following information should be checked against the actual hardware before t
 ## Sensor Interface Note
 
 The installed sensor is identified as the **Pololu QTR-8RC Reflectance Sensor Array**. Its outputs are normally read by timing the RC discharge of each sensor channel. The current reference Arduino sketch in `src/line_follower.ino` uses `analogRead()`; this difference is documented for review and should not be silently changed without testing the actual robot and its wiring.
+
+
+## Wiring Reference
+
+The repository's wiring diagrams are based on the pin definitions in src/line_follower.ino:
+
+- [Figure 2 – Arduino Nano to TB6612FNG motor-driver wiring](../docs/figures/figure-2-motor-driver-wiring.svg)
+- [Figure 4 – Complete Arduino Nano line-follower wiring](../docs/figures/figure-4-system-wiring.svg)
+
+### Motor-driver signal connections
+
+| TB6612FNG pin | Arduino Nano pin |
+|---|---:|
+| PWMA | D5 |
+| AIN1 | D6 |
+| AIN2 | D7 |
+| PWMB | D9 |
+| BIN1 | D10 |
+| BIN2 | D11 |
+
+### Sensor signal connections
+
+| QTR-8RC channel | Arduino Nano pin |
+|---|---:|
+| OUT0 to OUT7 | A0 to A7, respectively |
+
+**Additional driver connections:** STBY must be held HIGH for the TB6612FNG to operate. The sketch does not configure STBY, so this must be provided by the hardware wiring. Connect VCC to the regulated logic supply, VM to a suitable motor supply, and connect the grounds together. Verify the actual supply voltages and motor polarity against the assembled robot before applying power.
+
+**Sensor-interface note:** The diagram reflects the actual pin assignments in the preserved sketch. The sketch reads A0–A7 with analogRead(), while standard QTR-8RC operation normally measures RC discharge time. Do not change the working sketch or sensor interface without testing the physical robot.
