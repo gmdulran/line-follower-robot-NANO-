@@ -3,9 +3,9 @@
 ### Team 56 – Shadow Monarch
 **University of Peradeniya**
 
-An autonomous line-following robot project built around an Arduino Nano, a Pololu QTR-8RC reflectance sensor array and a TB6612FNG dual motor driver.
+An Arduino Nano-based line-following robot using an eight-channel Pololu QTR reflectance sensor array and a TB6612FNG dual motor driver.
 
-> **Implementation status:** The hardware is identified as a QTR-8RC array, but the Arduino code reviewed for this README uses `analogRead()`. That is not the correct reading method for a QTR-8RC sensor. The current sketch therefore needs a sensor-interface update and the other corrections listed in [Code Review and Known Limitations](#8-code-review-and-known-limitations) before it can be described as a working QTR-8RC implementation.
+> **Implementation note:** This repository preserves the team's original Arduino sketch, which the team reports has been tested successfully on its robot. The sketch reads A0–A7 using `analogRead()`. Although the sensor array has been identified as QTR-8RC, this sketch does not implement the usual QTR-RC charge-and-discharge timing procedure. The working hardware and wiring should therefore be treated as the reference; do not replace the sensor-reading method or pin assignments without testing the actual assembly.
 
 ---
 
@@ -13,21 +13,22 @@ An autonomous line-following robot project built around an Arduino Nano, a Polol
 
 A line-following robot is an autonomous mobile robot that detects a path using reflectance sensors and adjusts its wheel speeds to remain on that path.
 
-This project is designed around a feedback-control approach:
+The control loop in this project follows these steps:
 
-1. Acquire readings from the sensor array.
-2. Estimate the line position relative to the robot.
-3. Calculate the tracking error.
-4. Calculate a control correction using a PID controller.
-5. Adjust the left and right motor commands through the motor driver.
+1. Read the eight sensor channels.
+2. Estimate the line position using a weighted average.
+3. Calculate the position error relative to the centre sensor position.
+4. Calculate a PID-style correction.
+5. Adjust the left and right motor speeds through the TB6612FNG driver.
+6. Repeat the process continuously.
 
 ### Project Objectives
 
 - Develop an autonomous line-following robot.
-- Interface an eight-channel reflectance sensor array with a microcontroller.
-- Apply PID control to line tracking.
+- Interface an eight-channel reflectance sensor array with an Arduino Nano.
+- Apply feedback control for line tracking.
 - Control two DC motors using a TB6612FNG motor driver.
-- Investigate turning behaviour and improve tracking through calibration and PID tuning.
+- Tune the controller for stable tracking on the project track.
 
 ## 2. Robot Showcase
 
@@ -42,28 +43,26 @@ Additional photographs and project media can be placed in the `media/` directory
 | Component | Function |
 |---|---|
 | Arduino Nano | Main processing and control unit |
-| QTR-8RC Sensor Array | Eight-channel reflectance sensing using RC timing |
-| TB6612FNG Motor Driver | Controls the two DC motors |
-| DC Motors | Robot movement |
-| Robot Chassis | Mechanical structure |
+| QTR-8RC sensor array | Eight-channel surface-reflectance sensing (identified project hardware) |
+| TB6612FNG motor driver | Controls the two DC motors |
+| DC motors | Robot movement |
+| Robot chassis | Mechanical structure |
 | Battery | Power supply |
 
 ## 4. System Architecture
 
-The intended control process is a closed-loop system:
+The robot uses a closed-loop line-following approach:
 
-1. **Sensor acquisition:** Read the reflectance of the surface beneath each sensor.
-2. **Position estimation:** Combine the sensor readings to estimate the line position.
-3. **Error calculation:** Compare the estimated position with the desired centre position.
-4. **PID processing:** Calculate a correction from the tracking error.
-5. **Motor control:** Apply the correction to the left and right motor commands.
-6. **Feedback:** Repeat the process continuously to correct the robot's path.
-
-For a QTR-8RC array, sensor acquisition must measure the RC discharge time (or use a compatible sensor library). It is not an ordinary analogue-voltage measurement.
+1. **Sensing:** The Arduino reads the sensor channels.
+2. **Position estimation:** The sensor values are combined into a weighted position.
+3. **Error calculation:** The estimated position is compared with the centre reference.
+4. **Control calculation:** Proportional, integral and derivative terms are combined to calculate a correction.
+5. **Motor actuation:** The correction modifies the left and right motor PWM commands.
+6. **Feedback:** The process repeats as the robot moves along the track.
 
 ## 5. PID Control
 
-A Proportional–Integral–Derivative (PID) controller calculates a correction from the tracking error.
+A PID controller calculates a correction based on the tracking error.
 
 The continuous-time PID equation is:
 
@@ -72,7 +71,7 @@ u(t)=K_p e(t)+K_i\int e(t)\,dt+
 K_d\frac{de(t)}{dt}
 \]
 
-Where:
+where:
 
 - \(e(t)\) is the line-tracking error.
 - \(K_p\) is the proportional gain.
@@ -80,7 +79,7 @@ Where:
 - \(K_d\) is the derivative gain.
 - \(u(t)\) is the control correction.
 
-The reviewed sketch uses a discrete approximation:
+The sketch implements a discrete, per-loop calculation:
 
 \[
 I_k=I_{k-1}+e_k
@@ -94,7 +93,7 @@ D_k=e_k-e_{k-1}
 u_k=K_p e_k+K_i I_k+K_d D_k
 \]
 
-The normal-tracking motor commands are calculated as:
+The motor commands in normal tracking are:
 
 \[
 V_L=V_B-u_k
@@ -104,26 +103,26 @@ V_L=V_B-u_k
 V_R=V_B+u_k
 \]
 
-where \(V_B\) is the base speed, and \(V_L\) and \(V_R\) are the left and right motor commands. In the reviewed code, these normal-tracking commands are constrained to the range 0–255.
+where \(V_B\) is the base speed, and \(V_L\) and \(V_R\) are the left and right motor PWM commands.
 
-**Important:** The sketch does not use a fixed sampling interval or divide the integral and derivative terms by elapsed time. Its integral and derivative calculations are therefore per-loop discrete approximations, not time-normalised PID terms.
+### Controller parameters in the original sketch
 
-### Parameters in the Reviewed Sketch
+| Parameter | Value written in source |
+|---|---:|
+| Base speed | 190 |
+| \(K_p\) | 75 |
+| \(K_i\) | 0.001 (declared as an integer; actual stored value is 0) |
+| \(K_d\) | 30 |
+| Sensor threshold | 800 |
+| Sharp-turn condition | \(|e|>4\) |
 
-| Parameter | Value in source | Actual effect |
-|---|---:|---|
-| Base speed | 190 | Used as the normal motor-speed reference |
-| \(K_p\) | 75 | Active |
-| \(K_i\) | 0.0 | Integral action is disabled initially; tune only if required |
-| \(K_d\) | 30 | Active |
-| RC timing threshold | 1000 µs | Starting threshold; calibrate on the actual track |
-| Loop period | 10 ms nominal | 100 Hz target control-loop period |
+**Implementation detail:** The variables `kp`, `ki` and `kd` are all declared as `int`. Therefore, the assignment `ki = 0.001` is truncated to zero. The integral term does not contribute to the correction in the compiled sketch. The effective controller is consequently proportional-plus-derivative for the current declarations.
 
-These are values found in the reviewed sketch, not validated or recommended tuning values.
+The integral and derivative calculations are also performed once per loop without explicit elapsed-time scaling. These are discrete per-loop terms; the gains are specific to the loop execution rate and should not be assumed to be time-normalised PID gains.
 
 ## 6. Sensor Position and Tracking Error
 
-The reviewed code attempts to estimate the line position using a weighted average:
+The sketch estimates the line position using a weighted average of the sensor readings that exceed the threshold:
 
 \[
 P=\frac{\sum_{i=0}^{7}iS_i}
@@ -132,31 +131,35 @@ P=\frac{\sum_{i=0}^{7}iS_i}
 
 where:
 
-- \(P\) is the estimated sensor position.
+- \(P\) is the estimated line position.
 - \(i\) is the sensor index, from 0 to 7.
-- \(S_i\) is the reading included in the weighted sum.
+- \(S_i\) is the sensor reading, included only when it exceeds the threshold.
 
-The current sketch in `src/line_follower.ino` uses an RC discharge-time threshold (`LINE_THRESHOLD_US`, initially 1000 microseconds) and computes a weighted position using floating-point arithmetic. This threshold is a starting value and must be calibrated on the actual line and background.
+The threshold in the source code is:
 
-The code sets the reference position using:
+\[
+S_i>800
+\]
+
+The centre reference is calculated in the code as:
 
 \[
 P_{\mathrm{centre}}=\frac{8-1}{2}=3
 \]
 
-In C/C++ integer arithmetic, `(8 - 1) / 2` evaluates to 3 because the fractional part is discarded. The code therefore calculates:
+Because the calculation uses integer arithmetic, the result is 3 rather than 3.5. The tracking error is:
 
 \[
 e=P-3
 \]
 
-This describes the current source code. It should not be treated as a verified QTR-8RC position calculation until the sensor-reading method and sensor polarity have been correctly implemented and tested.
+If no sensor reading exceeds the threshold, the function returns the centre value (3), resulting in zero error for that loop.
 
-## 7. Current Pin Assignments in the Reviewed Sketch
+## 7. Pin Assignments in the Original Sketch
 
-The current sketch defines these connections:
+### Motor driver
 
-| Arduino Nano pin | Function in source |
+| Arduino Nano pin | Function |
 |---|---|
 | D5 | Motor A PWM |
 | D9 | Motor B PWM |
@@ -164,51 +167,61 @@ The current sketch defines these connections:
 | D7 | Motor A direction input 2 |
 | D10 | Motor B direction input 1 |
 | D11 | Motor B direction input 2 |
-| D2, D3, D4, D8, D12, D13, A0, A1 | QTR-8RC sensor channels (digital RC timing) |\n| A2 | TB6612FNG STBY (must be connected to enable the driver) |
 
-> **QTR-8RC wiring warning:** The A0–A7 mapping above reflects the code as written; it is not a valid confirmed QTR-8RC wiring configuration. A QTR-8RC array requires digital I/O timing measurements. On the classic Arduino Nano, A6 and A7 are analogue-input-only and cannot be used as digital timing pins. Reassign the eight sensor channels to suitable digital-capable pins and update the sketch before wiring or operating the robot.
+### Sensor array
 
-Check the exact Arduino Nano board variant and the TB6612FNG module's pin labels before finalising the wiring diagram.
+| Arduino Nano pin | Function |
+|---|---|
+| A0 | Sensor channel 0 |
+| A1 | Sensor channel 1 |
+| A2 | Sensor channel 2 |
+| A3 | Sensor channel 3 |
+| A4 | Sensor channel 4 |
+| A5 | Sensor channel 5 |
+| A6 | Sensor channel 6 |
+| A7 | Sensor channel 7 |
 
-## 8. Code Review and Known Limitations
+The source reads all eight channels using `analogRead()`. On a classic ATmega328P Arduino Nano, A6 and A7 are analogue-input-only pins, which is compatible with `analogRead()`.
 
-The earlier sketch had several issues. The implementation in `src/line_follower.ino` addresses the sensor interface, integer PID gain, centre-position calculation and signed motor commands. The following commissioning checks still apply:
+**Sensor-interface clarification:** A QTR-8RC is normally operated by charging each sensor's RC circuit and measuring its discharge time using digital I/O. The committed original sketch instead samples A0–A7 with `analogRead()`. Since the team reports that this exact sketch worked on its robot, the code is preserved as the tested project implementation. The precise sensor board variant, wiring, and any interface details should be checked before changing this working arrangement. This README does not claim that the sketch implements standard QTR-8RC timing.
 
-| Issue | What the current code does | Required correction |
-|---|---|---|
-| QTR-8RC sensor reading | Calls `analogRead()` on A0–A7 | Use RC discharge-time measurement or a compatible QTR sensor library, with suitable digital-capable pins |
-| Nano pin capability | Assigns A6 and A7 as sensor channels | Do not use A6/A7 for digital RC timing on a classic Nano |
-| Integral gain type | Declares `ki` as an `int`, so 0.001 becomes 0 | Use a floating-point gain and suitable numeric types for the PID calculation |
-| Centre calculation | Integer division gives a centre index of 3 | Use a consistent position scale and centre reference |
-| Sharp-turn condition | Tests whether `abs(error) > 4` | Recalculate the threshold; with the current position range, the condition cannot be reached |
-| Reverse motor command | Passes negative speed values directly to `analogWrite()` | Handle the sign separately to set motor direction, and pass a non-negative PWM magnitude |
-| PID timing | Accumulates error and calculates a difference once per loop | Use a controlled sample interval or account for elapsed time in the integral and derivative terms |
+## 8. Source Code
 
-The sharp-turn function intends to reverse one motor while driving the other forward. However, the current `moveMotors()` function does not correctly implement signed motor speeds. The intended reverse-turn behaviour is therefore not reliably implemented by the reviewed code.
+The original team sketch is available here:
 
-These are code-review findings, not claims that the robot has been physically tested. The sensor interface, motor direction handling, PID data types and turn condition should be corrected and tested before treating the control system as complete.
+[Open `src/line_follower.ino`](src/line_follower.ino)
 
-## 9. Software and Development
+The sketch includes:
 
-- **Development environment:** Arduino IDE 2.3.4
-- **Microcontroller:** Arduino Nano
-- **Language:** Arduino C/C++ 
-- **Sensor hardware:** QTR-8RC reflectance sensor array
-- **Motor driver:** TB6612FNG
-
-The current sketch contains these functions:
-
-| Function | Purpose in the current source |
+| Function | Purpose |
 |---|---|
 | `setup()` | Configures motor pins and serial communication |
-| `loop()` | Runs the sensing and control cycle |
-| `readSensors()` | Currently uses `analogRead()` and calculates a weighted position |
+| `loop()` | Runs the sensing, error calculation, PID calculation and motor-control cycle |
+| `readSensors()` | Reads A0–A7 and estimates the weighted line position |
 | `moveMotors()` | Sends PWM and direction signals to the motor driver |
-| `sharpTurn()` | Attempts a stronger turning response for large errors |
+| `sharpTurn()` | Contains the special turning response for large errors |
 
-**Source code:** [Open `src/line_follower.ino`](src/line_follower.ino).
+## 9. Code Behaviour and Review Notes
 
-## 10. Installation and Setup
+The original source is preserved because the team reports that it operated successfully on the robot. The following points describe the code as written and are useful when maintaining or extending it:
+
+1. **Integral gain:** `ki` is an integer, so `0.001` becomes zero. The integral contribution is inactive.
+2. **Centre reference:** Integer division sets the centre position to 3.
+3. **Sharp-turn condition:** With the calculated position range from 0 to 7 and centre reference 3, the error range is -3 to +4. Therefore, `abs(error) > 4` is not reached under the current weighted-position calculation.
+4. **Reverse commands:** The sharp-turn function assigns negative motor speeds, but `moveMotors()` does not explicitly convert negative speeds into reverse direction plus positive PWM. Since the sharp-turn condition is not reached for the stated position range, this code path is not normally entered with the current calculation.
+5. **Sensor interface:** The source uses `analogRead()`, not RC discharge-time measurement. Preserve the team's known wiring and test any sensor-interface change separately.
+
+These observations are code-level analysis; they do not invalidate the team's report that the robot worked on its tested track. They identify areas to investigate if the project is modified or if the robot behaves differently under new conditions.
+
+## 10. Software and Development
+
+- **Development environment:** Arduino IDE
+- **Microcontroller:** Arduino Nano
+- **Language:** Arduino C/C++
+- **Sensor hardware identified by the team:** QTR-8RC
+- **Motor driver:** TB6612FNG
+
+## 11. Installation and Setup
 
 1. Clone the repository:
 
@@ -216,32 +229,28 @@ The current sketch contains these functions:
    git clone https://github.com/gmdulran/line-follower-robot-NANO-.git
    ```
 
-2. Open `src/line_follower.ino` in Arduino IDE 2.3.4.
-3. Select the correct Arduino Nano board and processor option for the board in use.
-4. Confirm the QTR-8RC sensor wiring uses suitable digital-capable pins and an RC timing-based reading method.
-5. Verify the TB6612FNG motor connections and motor supply.
+2. Open `src/line_follower.ino` in the Arduino IDE.
+3. Select the correct Arduino Nano board and processor option.
+4. Reproduce the team's original sensor and motor wiring.
+5. Check the motor supply and common ground.
 6. Compile and upload the sketch.
-7. Calibrate the sensors on the actual track surface.
-8. Test motor direction and turning behaviour with the wheels safely raised before running the robot on the track.
+7. Test the robot on the same type of track used for the original tuning.
 
-The source sketch is included in the `src/` directory. Before uploading, confirm the board selection, pin wiring, sensor order and motor directions.
+Do not change the sensor-reading method, sensor pin mapping, motor direction wiring or PID constants unless the modified configuration is tested on the physical robot.
 
-## 11. Calibration and PID Tuning
+## 12. Calibration and PID Tuning
 
-After correcting the sensor interface and motor-control logic:
+For repeatable operation:
 
-- Calibrate the sensor array over both the line and the background surface.
-- Confirm which sensor readings correspond to the line and which correspond to the background.
-- Verify the centre position and error sign.
-- Tune \(K_p\) to obtain an adequate response to tracking error.
-- Introduce \(K_d\) to help reduce oscillation.
-- Add \(K_i\) only when needed to correct persistent offset, while monitoring integral wind-up.
-- Adjust base speed after obtaining stable tracking at a lower speed.
-- Test sharp turns and line-loss behaviour separately.
+- Keep the sensor height and alignment consistent.
+- Confirm that the sensor order in the array matches the physical left-to-right arrangement.
+- Check the sensor readings over both the line and the background.
+- Confirm the threshold of 800 is appropriate for the actual readings.
+- Change one PID parameter at a time and record the effect.
+- Test at a low speed before increasing the base speed.
+- Re-test after any change to wiring, sensor mounting, motor driver or track surface.
 
-The initial `LINE_THRESHOLD_US` value of 1000 microseconds is only a starting point. Adjust it after observing sensor readings over the actual line and background; the correct threshold depends on the surface, sensor height and ambient conditions.
-
-## 12. Project Team
+## 13. Project Team
 
 **Team 56 – Shadow Monarch**  
 University of Peradeniya
@@ -256,7 +265,7 @@ University of Peradeniya
 - THANUSH V.
 - UDANTHA K.P.A.
 
-## 13. Acknowledgements
+## 14. Acknowledgements
 
 This project was developed as part of an engineering project at the University of Peradeniya.
 
@@ -266,4 +275,3 @@ We acknowledge the contributions of all team members involved in the design, dev
 
 **Team 56 – Shadow Monarch**  
 *University of Peradeniya*
-\n\n## Source Code\n\nThe QTR-8RC RC-timing PID implementation is available in [`src/line_follower.ino`](src/line_follower.ino).\n
