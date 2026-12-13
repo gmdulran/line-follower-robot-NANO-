@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+<defs><style>text{font-family:Arial,sans-serif;fill:#172033}.title{font-size:30px;font-weight:bold}.sub{font-size:17px;fill:#475569}.head{font-size:21px;font-weight:bold}.pin{font-size:17px}.note{font-size:15px;fill:#334155}.nano{fill:#e0f2fe;stroke:#0369a1;stroke-width:3}.drv{fill:#fef3c7;stroke:#b45309;stroke-width:3}.wire{stroke:#2563eb;stroke-width:3;fill:none}.power{stroke:#dc2626;stroke-width:3;fill:none}.ground{stroke:#475569;stroke-width:3;fill:none}</style></defs>
+<rect width="1200" height="760" fill="#fff"/><text x="600" y="52" text-anchor="middle" class="title">Figure 2. Arduino Nano to TB6612FNG Motor Driver Wiring</text>
+<text x="600" y="82" text-anchor="middle" class="sub">Signal assignments taken directly from src/line_follower.ino</text>
+<rect x="70" y="145" width="400" height="475" rx="18" class="nano"/><text x="270" y="185" text-anchor="middle" class="head">Arduino Nano</text>
+<rect x="730" y="145" width="400" height="475" rx="18" class="drv"/><text x="930" y="185" text-anchor="middle" class="head">TB6612FNG</text>
+<text x="120" y="245" class="pin">D5</text><path d="M190 239 H1010" class="wire"/><text x="1040" y="245" class="pin">PWM A</text><text x="120" y="303" class="pin">D6</text><path d="M190 297 H1010" class="wire"/><text x="1040" y="303" class="pin">AIN1</text><text x="120" y="361" class="pin">D7</text><path d="M190 355 H1010" class="wire"/><text x="1040" y="361" class="pin">AIN2</text><text x="120" y="419" class="pin">D9</text><path d="M190 413 H1010" class="wire"/><text x="1040" y="419" class="pin">PWM B</text><text x="120" y="477" class="pin">D10</text><path d="M190 471 H1010" class="wire"/><text x="1040" y="477" class="pin">BIN1</text><text x="120" y="535" class="pin">D11</text><path d="M190 529 H1010" class="wire"/><text x="1040" y="535" class="pin">BIN2</text>
+<text x="120" y="610" class="note">Nano GND</text><path d="M200 604 H930 V565" class="ground"/><text x="780" y="550" class="pin">GND</text>
+<text x="120" y="665" class="note">Nano 5V</text><path d="M200 660 H930 V245" class="power"/><text x="780" y="230" class="pin">VCC (logic)</text>
+<text x="600" y="710" text-anchor="middle" class="note">STBY must be held HIGH (connect to Nano 5V); it is not configured in the sketch.</text>
+<text x="600" y="735" text-anchor="middle" class="note">Motor supply VM and motor outputs are connected separately; share a common ground.</text>
+</svg>
